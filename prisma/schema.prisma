@@ -1,0 +1,124 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model UserProfile {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique
+  email     String?
+  firstName String?
+  lastName  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  relationshipProfile RelationshipProfile?
+  onboardingAnswers  OnboardingAnswers?
+  uploadedPhotos      UploadedPhoto[]
+  generatedMoments    GeneratedMoment[]
+
+  @@index([clerkId])
+}
+
+model RelationshipProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model OnboardingAnswers {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  user                  UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Personal Info
+  userAge               Int?
+  partnerAge            Int?
+  userPersonality       String?  // Introvert, Ambivert, Extrovert
+  partnerPersonality    String?
+  currentCityType       String?  // Big City, Suburbs, Small Town, etc.
+  homeLocation          String?
+  
+  // Relationship
+  relationshipStatus    String?  // Just met, 0-3 months, etc.
+  beenTogetherDuration  String?
+  conflictResolution    String?  // Talk calmly, Take space, etc.
+  
+  // Wedding
+  weddingPreference     String?  // Civil, Christian, Muslim, etc.
+  weddingLocation       String?
+  
+  // Lifestyle
+  travelDestinations    String[] // Safari, Mountains, Beach, etc.
+  sharedHobbies         String[] // Hiking, Camping, Sports, etc.
+  cuisines              String[] // Foods/cuisines enjoyed
+  holidays              String[] // Birthday, New Year's, Christmas, Eid, etc.
+  
+  // Family
+  userFamilyCloseness   String?  // Close, Moderate, Distant
+  partnerFamilyCloseness String?
+  childrenAmount         String?  // 0, 1+, 2+, etc.
+  
+  // Career & Lifestyle
+  dreamLifestyle        String?  // Comfortable, Ambitious, Wealthy
+  userProfession        String?
+  partnerProfession     String?
+  
+  // Pets
+  pets                  String?  // Have, Plan, No pets
+  
+  // Milestones (selected 3)
+  selectedMilestones    String[] // Proposal, Wedding, Honeymoon, First Home, Pregnancy, Birth, Adopting a Pet
+  
+  // Status
+  isComplete            Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model UploadedPhoto {
+  id          String   @id @default(cuid())
+  userId      String
+  user        UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  azureUrl    String
+  azureBlobName String
+  fileName    String
+  fileSize    Int
+  mimeType    String
+  uploadedAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+model GeneratedMoment {
+  id          String   @id @default(cuid())
+  userId      String
+  user        UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  momentIndex Int      // 0-29 (30 moments total)
+  caption     String
+  imagePrompt String
+  imageUrl    String?  // Azure Blob URL after generation
+  azureBlobName String?
+  status      String   @default("pending") // pending, processing, completed, failed
+  errorMessage String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([userId, momentIndex])
+  @@unique([userId, momentIndex])
+}
+
